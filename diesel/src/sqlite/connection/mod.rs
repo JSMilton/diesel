@@ -591,6 +591,30 @@ impl SqliteConnection {
         )
     }
 
+    /// Get the raw SQLite connection handle
+    ///
+    /// This exposes the underlying `sqlite3` pointer for use with SQLite C API functions
+    /// such as registering hooks (`sqlite3_update_hook`, `sqlite3_commit_hook`, etc.)
+    /// or other low-level SQLite functionality not exposed by Diesel.
+    ///
+    /// # Safety
+    /// The returned pointer is only valid as long as this connection exists.
+    /// Do not store this pointer beyond the lifetime of the connection.
+    ///
+    /// # Example
+    /// ```no_run
+    /// # use diesel::prelude::*;
+    /// # use diesel::sqlite::SqliteConnection;
+    /// # fn main() {
+    /// let mut conn = SqliteConnection::establish(":memory:").unwrap();
+    /// let raw_handle = conn.raw_handle();
+    /// // Use raw_handle with SQLite C API functions via libsqlite3-sys
+    /// # }
+    /// ```
+    pub fn raw_handle(&mut self) -> *mut ffi::sqlite3 {
+        self.raw_connection.internal_connection.as_ptr()
+    }
+
     fn establish_inner(database_url: &str) -> Result<SqliteConnection, ConnectionError> {
         use crate::result::ConnectionError::CouldntSetupConfiguration;
         let raw_connection = RawConnection::establish(database_url)?;
